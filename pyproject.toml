@@ -1,6 +1,6 @@
 [project]
 name = "pg-runner"
-version = "0.1.0"
+version = "0.1.2"
 description = "Standalone PostgreSQL database setup and SQL runner with phase and directory modes"
 authors = [
     {name = "khodaparastan",email = "mohammad@khodaparastan.com"}
@@ -25,7 +25,7 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "SQLAlchemy>=2.0,<3.0",
-    "psycopg[binary]>=3.1",
+    "psycopg2-binary (>=2.9.10,<3.0.0)",
 ]
 [project.urls]
 Homepage = "https://github.com/khodaparastan/pg-runner"
