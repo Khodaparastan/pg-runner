@@ -1,6 +1,6 @@
 [project]
 name = "pg-runner"
-version = "0.1.2"
+version = "0.1.3"
 description = "Standalone PostgreSQL database setup and SQL runner with phase and directory modes"
 authors = [
     {name = "khodaparastan",email = "mohammad@khodaparastan.com"}
