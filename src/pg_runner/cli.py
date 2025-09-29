@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright (c) 2025 khodaparastan
+# SPDX-License-Identifier: MIT
 """pg-runner: Standalone PostgreSQL database setup and SQL runner.
 
 Features:
