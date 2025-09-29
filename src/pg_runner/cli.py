@@ -518,32 +518,39 @@ def setup_database_phases(
 
         for phase in phases:
             if phase not in phase_configs:
-                logger.warning(f"Unknown phase '{phase.value}' skipped")  # noqa: G004
+                logger.warning("Unknown phase '%s' skipped", phase.value)
                 continue
 
-            config = phase_configs[phase]
-            sql_file = db_dir / config["file"]
+            config: PhaseConfig = phase_configs[phase]
+            sql_file: Path = db_dir / config["file"]
             sql_content = _read_sql_file(sql_file)
 
             if sql_content is None:
                 if config["required"]:
-                    logger.error(f"{config['file']} is required but was not found.")
+                    logger.error("%s is required but was not found.", config["file"])
                     return False
-                logger.info(f"No {config['file']} found; skipping {phase.value} phase.")
+                logger.info(
+                    "No %s found; skipping %s phase.",
+                    config["file"],
+                    phase.value,
+                )
                 continue
 
-            logger.info(f"{config['description']}...")
+            logger.info("%s...", config["description"])
             statements = _split_sql_statements(sql_content)
 
             if not statements:
-                logger.info(f"{phase.value}: no executable statements parsed; skipping")
+                logger.info(
+                    "%s: no executable statements parsed; skipping",
+                    phase.value,
+                )
                 continue
 
             # Warn if we might run CONCURRENTLY inside a transaction
             if _has_concurrent_index(statements) and not config["concurrent"]:
                 logger.warning(
-                    f"{phase.value}: detected CREATE INDEX CONCURRENTLY but autocommit is disabled; "
-                    f"these statements will fail inside a transaction"
+                    "%s: detected CREATE INDEX CONCURRENTLY but autocommit is disabled; these statements will fail inside a transaction",
+                    phase.value,
                 )
 
             if config["concurrent"]:
@@ -583,12 +590,19 @@ def run_sql_directory(
         files = sorted(sql_dir.glob(pattern), key=lambda p: str(p).lower())
 
         if not files:
-            logger.warning(f"No .sql files found in {sql_dir} (recursive={recursive})")
+            logger.warning(
+                "No .sql files found in %s (recursive=%s)",
+                sql_dir,
+                recursive,
+            )
             return True  # treat as success with no work
 
         logger.info(
-            f"Found {len(files)} .sql files in {sql_dir} "
-            f"(recursive={recursive}); autocommit={autocommit}"
+            "Found %s .sql files in %s (recursive=%s); autocommit=%s",
+            len(files),
+            sql_dir,
+            recursive,
+            autocommit,
         )
 
         for idx, file in enumerate(files, start=1):
@@ -602,7 +616,8 @@ def run_sql_directory(
             statements = _split_sql_statements(content)
             if not statements:
                 logger.info(
-                    "%s: no executable statements parsed; skipping", phase_label
+                    "%s: no executable statements parsed; skipping",
+                    phase_label,
                 )
                 continue
 
@@ -612,7 +627,7 @@ def run_sql_directory(
                     phase_label,
                 )
 
-            logger.info(f"Executing [{idx}/{len(files)}]: {rel}")
+            logger.info("Executing [%s/%s]: %s", idx, len(files), rel)
             if autocommit:
                 _execute_non_transactional(engine, statements, phase_label)
             else:
@@ -759,56 +774,66 @@ def main() -> None:
     db_url = _determine_db_url(args, os.environ)
     redacted = _redact_url(db_url)
 
-    print("Standalone PostgreSQL Database Setup / SQL Runner")
-    print("=" * 50)
-    print(f"DB URL: {redacted}")
-    print(f"Mode: {args.command}")
+    logger.info("Standalone PostgreSQL Database Setup / SQL Runner")
+    logger.info("%s", "=" * 50)
+    logger.info("DB URL: %s", redacted)
+    logger.info("Mode: %s", args.command)
 
     # Build engine and test connection
     engine = get_engine(db_url)
-    print("Testing database connection...")
+    logger.info("Testing database connection...")
     if not test_connection(engine):
-        print(f"{failure_icon} Database connection failed")
+        logger.error("%s Database connection failed", failure_icon)
         sys.exit(1)
-    print("Connection OK")
+    logger.info("Connection OK")
 
     # Execute according to mode
-    ok = False
+    ok: bool = False
     if args.command == "phases":
         phases_vals = getattr(args, "phases", [p.value for p in DBSetupPhase])
         phases_enum = [DBSetupPhase(p) for p in phases_vals]
         db_dir = getattr(args, "db_dir", Path.cwd() / "database")
         use_concurrent = getattr(args, "concurrent_indexes", False)
 
-        print(f"Database directory: {db_dir}")
-        print(f"Phases: {', '.join(p.value for p in phases_enum)}")
+        logger.info("Database directory: %s", db_dir)
+        logger.info("Phases: %s", ", ".join(p.value for p in phases_enum))
         if use_concurrent:
-            print("Using CONCURRENTLY for index creation")
-        print()
+            logger.info("Using CONCURRENTLY for index creation")
+        logger.info("")
 
-        ok = setup_database_phases(engine, db_dir, phases_enum, use_concurrent)
+        ok = setup_database_phases(
+            engine,
+            db_dir,
+            phases_enum,
+            use_concurrent=use_concurrent,
+        )
 
     elif args.command == "dir":
         sql_dir = args.sql_dir
         recursive = args.recursive
         autocommit = args.autocommit
 
-        print(f"SQL directory: {sql_dir} (recursive={recursive})")
-        print(f"Autocommit: {autocommit}")
-        print()
+        logger.info("SQL directory: %s (recursive=%s)", sql_dir, recursive)
+        logger.info("Autocommit: %s", autocommit)
+        logger.info("")
 
-        ok = run_sql_directory(engine, sql_dir, recursive, autocommit)
+        ok = run_sql_directory(
+            engine,
+            sql_dir,
+            recursive=recursive,
+            autocommit=autocommit,
+        )
 
     else:
-        logger.error(f"Unknown command: {args.command}")
-        print(f"{failure_icon} Unknown command: {args.command}")
+        logger.error("Unknown command: %s", args.command)
+        logger.error("%s Unknown command: %s", failure_icon, args.command)
         sys.exit(2)
 
     if ok:
-        print(f"{success_icon} Completed successfully")
+        logger.info("%s Completed successfully", success_icon)
         sys.exit(0)
     else:
-        print(f"{failure_icon} Failed")
+        logger.error("%s Failed", failure_icon)
         sys.exit(1)
 
 
