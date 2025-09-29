@@ -21,7 +21,7 @@ import sys
 import urllib.parse
 from enum import StrEnum
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, TypedDict
 
 from sqlalchemy import create_engine, text
 
@@ -35,6 +35,8 @@ if TYPE_CHECKING:
 # Constants and types
 # ----------------------------------------------------------------------
 class DBSetupPhase(StrEnum):
+    """Enumerate supported database setup phases."""
+
     SCHEMA = "schema"
     INDEXES = "indexes"
     VIEWS = "views"
@@ -43,21 +45,32 @@ class DBSetupPhase(StrEnum):
 DOLLAR_TAG_RE = re.compile(r"\$[A-Za-z_][A-Za-z0-9_]*\$")
 
 
+class PhaseConfig(TypedDict):
+    """Configuration for a database setup phase."""
+
+    file: str
+    required: bool
+    description: str
+    concurrent: bool
+
+
 # ----------------------------------------------------------------------
 # Logging
 # ----------------------------------------------------------------------
 def _resolve_log_level(value: str | int) -> int:
     """Resolve a logging level from int or string, falling back to INFO.
+
     Accepts standard names (DEBUG, INFO, WARNING, ERROR, CRITICAL) or integers.
+    Returns an integer logging level.
     """
     try:
         if isinstance(value, int):
             return value
-        if isinstance(value, str):
-            name = value.strip().upper()
-            if name.isdigit():
-                return int(name)
-            return getattr(logging, name, logging.INFO)
+        # Convert any other value to string and parse
+        name = str(value).strip().upper()
+        if name.isdigit():
+            return int(name)
+        return getattr(logging, name, logging.INFO)
     except Exception:
         logging.getLogger(__name__).debug(
             "Failed to resolve log level; defaulting to INFO",
@@ -79,7 +92,10 @@ def _compose_db_url_from_parts(
     port: int | str | None,
     database: str | None,
 ) -> str:
-    """Compose a PostgreSQL SQLAlchemy URL from discrete parts."""
+    """Compose a PostgreSQL SQLAlchemy URL from discrete parts.
+
+    Returns a SQLAlchemy-style PostgreSQL URL.
+    """
     user = user or "postgres"
     password = password or ""
     host = host or "localhost"
@@ -541,6 +557,7 @@ def run_sql_directory(
 # CLI
 # ----------------------------------------------------------------------
 def parse_args() -> argparse.Namespace:
+    """Parse CLI arguments and return the populated namespace."""
     parser = argparse.ArgumentParser(
         description="Standalone PostgreSQL database setup and SQL runner",
     )
