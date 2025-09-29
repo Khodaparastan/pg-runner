@@ -201,8 +201,11 @@ def test_connection(engine: Engine) -> bool:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
         return True
-    except Exception:
-        logger.exception("Database connection test failed")
+    except Exception as exc:
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.exception("Database connection test failed")
+        else:
+            logger.error("Database connection test failed: %s", exc)
         return False
 
 
@@ -221,8 +224,11 @@ def _read_sql_file(file_path: Path) -> str | None:
         if content.startswith("\ufeff"):
             content = content.lstrip("\ufeff")
         return content
-    except Exception:
-        logger.exception("Failed reading %s", file_path)
+    except Exception as exc:
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.exception("Failed reading %s", file_path)
+        else:
+            logger.error("Failed reading %s: %s", file_path, exc)
         return None
 
 
@@ -401,18 +407,32 @@ def _execute_statements(engine: Engine, statements: list[str], phase: str) -> No
         for i, stmt in enumerate(statements, start=1):
             try:
                 conn.execute(text(stmt))
-                logger.debug(f"{phase} [{i}/{len(statements)}]: executed")
-            except Exception:
-                logger.exception(
-                    f"{phase} [{i}/{len(statements)}]: error executing statement"
-                )
-                logger.debug(f"{phase}: failing statement was:\n{stmt}")
+                logger.debug("%s [%s/%s]: executed", phase, i, len(statements))
+            except Exception as exc:
+                if logger.isEnabledFor(logging.DEBUG):
+                    logger.exception(
+                        "%s [%s/%s]: error executing statement",
+                        phase,
+                        i,
+                        len(statements),
+                    )
+                else:
+                    logger.error(
+                        "%s [%s/%s]: error executing statement: %s",
+                        phase,
+                        i,
+                        len(statements),
+                        exc,
+                    )
+                logger.debug("%s: failing statement was:%s%s", phase, os.linesep, stmt)
                 raise
-    logger.info(f"{phase}: executed {len(statements)} statements")
+    logger.info("%s: executed %s statements", phase, len(statements))
 
 
 def _execute_non_transactional(
-    engine: Engine, statements: list[str], phase: str
+    engine: Engine,
+    statements: list[str],
+    phase: str,
 ) -> None:
     """Execute a sequence of SQL statements in autocommit mode.
     Intended for operations that cannot run inside a transaction
@@ -427,20 +447,35 @@ def _execute_non_transactional(
         for i, stmt in enumerate(statements, start=1):
             try:
                 conn.execute(text(stmt))
-                logger.debug(f"{phase} [{i}/{len(statements)}]: executed (autocommit)")
-            except Exception:
-                logger.exception(
-                    f"{phase} [{i}/{len(statements)}]: error executing statement"
+                logger.debug(
+                    "%s [%s/%s]: executed (autocommit)",
+                    phase,
+                    i,
+                    len(statements),
                 )
-                logger.debug(f"{phase}: failing statement was:\n{stmt}")
+            except Exception as exc:
+                if logger.isEnabledFor(logging.DEBUG):
+                    logger.exception(
+                        "%s [%s/%s]: error executing statement",
+                        phase,
+                        i,
+                        len(statements),
+                    )
+                else:
+                    logger.error(
+                        "%s [%s/%s]: error executing statement: %s",
+                        phase,
+                        i,
+                        len(statements),
+                        exc,
+                    )
+                logger.debug("%s: failing statement was:%s%s", phase, os.linesep, stmt)
                 raise
-    logger.info(f"{phase}: executed {len(statements)} statements (autocommit)")
+    logger.info("%s: executed %s statements (autocommit)", phase, len(statements))
 
 
 def _has_concurrent_index(statements: Iterable[str]) -> bool:
-    """
-    Detect presence of CREATE INDEX ... CONCURRENTLY in the statement list.
-    """
+    """Detect presence of CREATE INDEX ... CONCURRENTLY in the statement list."""
     for s in statements:
         u = s.upper()
         if "CREATE INDEX" in u and "CONCURRENTLY" in u:
@@ -518,8 +553,11 @@ def setup_database_phases(
 
         logger.info("Database setup (phases) completed successfully!")
         return True
-    except Exception:
-        logger.exception("Database setup (phases) failed")
+    except Exception as exc:
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.exception("Database setup (phases) failed")
+        else:
+            logger.error("Database setup (phases) failed: %s", exc)
         return False
 
 
@@ -582,8 +620,11 @@ def run_sql_directory(
 
         logger.info("SQL directory execution completed successfully!")
         return True
-    except Exception:
-        logger.exception("SQL directory execution failed")
+    except Exception as exc:
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.exception("SQL directory execution failed")
+        else:
+            logger.error("SQL directory execution failed: %s", exc)
         return False
 
 
