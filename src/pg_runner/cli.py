@@ -85,6 +85,32 @@ logger = logging.getLogger(__name__)
 # ----------------------------------------------------------------------
 # DB connection helpers
 # ----------------------------------------------------------------------
+class _CLISimpleFormatter(logging.Formatter):
+    """Simple CLI formatter.
+
+    - INFO and below: message only
+    - WARNING/ERROR/CRITICAL: LEVEL: message
+    - DEBUG: DEBUG: message
+    """
+
+    def format(self, record: logging.LogRecord) -> str:
+        message = record.getMessage()
+        if record.levelno <= logging.INFO:
+            return message
+        return f"{record.levelname}: {message}"
+
+
+def _configure_logging(level: str | int) -> None:
+    """Configure root logger with a CLI-friendly format."""
+    root = logging.getLogger()
+    root.handlers.clear()
+    root.setLevel(_resolve_log_level(level))
+
+    handler = logging.StreamHandler()
+    handler.setFormatter(_CLISimpleFormatter())
+    root.addHandler(handler)
+
+
 def _compose_db_url_from_parts(
     user: str | None,
     password: str | None,
@@ -680,14 +706,11 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
+    """Entry point for the pg-runner CLI."""
     args = parse_args()
 
     # Configure logging based on CLI
-    logging.basicConfig(
-        level=_resolve_log_level(args.log_level),
-        format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-        force=True,
-    )
+    _configure_logging(args.log_level)
 
     success_icon = "✅" if not args.no_emoji else "[SUCCESS]"
     failure_icon = "❌" if not args.no_emoji else "[FAILED]"
