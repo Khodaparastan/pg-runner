@@ -426,11 +426,15 @@ def _has_concurrent_index(statements: Iterable[str]) -> bool:
 # Phase-mode execution (project-style)
 # ----------------------------------------------------------------------
 def setup_database_phases(
-    engine: Engine, db_dir: Path, phases: list[DBSetupPhase], use_concurrent: bool
+    engine: Engine,
+    db_dir: Path,
+    phases: list[DBSetupPhase],
+    *,
+    use_concurrent: bool,
 ) -> bool:
-    """Setup database schema, indexes, and views using project-style phases."""
+    """Set up database schema, indexes, and views using project-style phases."""
     try:
-        phase_configs: dict[DBSetupPhase, dict] = {
+        phase_configs: dict[DBSetupPhase, PhaseConfig] = {
             DBSetupPhase.SCHEMA: {
                 "file": "schema.sql",
                 "required": True,
@@ -497,7 +501,11 @@ def setup_database_phases(
 # Directory-mode execution (generic)
 # ----------------------------------------------------------------------
 def run_sql_directory(
-    engine: Engine, sql_dir: Path, recursive: bool, autocommit: bool
+    engine: Engine,
+    sql_dir: Path,
+    *,
+    recursive: bool,
+    autocommit: bool,
 ) -> bool:
     """Execute all .sql files in a directory in lexicographic order. Optionally recurse.
     Each file is executed as a batch: transactional by default, or autocommit if requested.
