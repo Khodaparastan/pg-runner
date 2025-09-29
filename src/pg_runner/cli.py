@@ -183,7 +183,7 @@ def _redact_url(url: str) -> Literal[b""] | str:
                 parts.path,
                 parts.query,
                 parts.fragment,
-            )
+            ),
         )
     except Exception:
         # Best-effort fallback: scrub any ':password@' pattern
